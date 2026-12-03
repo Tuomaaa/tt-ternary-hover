@@ -5,14 +5,14 @@ nonlinear MPC (hover task). The network is [18, 32, 32, 4]: 18 int8 state inputs
 two hidden layers of 32, and 4 outputs (one per motor). Every weight is
 ternary (-1, 0, +1) and is a constant in the logic. No weight memory exists.
 
-Fully unrolled bit-serial: every nonzero weight is one serial adder (full adder and carry flop). Activations stream LSB first, so one layer takes about 14 cycles plus the requant.
+Time-multiplexed: 1 ternary PE(s). A row counter addresses a constant case table that holds the weight codes (the table is logic, a ROM). Activations sit in circular shift buffers.
 
 After each hidden layer a shared serial unit requantizes the accumulator to
 0..127: y = clamp(((acc * m + 2^(n-1)) >> n) + b, 0, 127), with per-neuron
 constants m, n, b in a small constant table. The output layer gives raw
 14-bit signed accumulators. The host applies the output scale.
 
-One inference takes about 1248 clock cycles (25.0 us at 50 MHz).
+One inference takes about 2938 clock cycles (58.8 us at 50 MHz).
 
 ## How to test
 

@@ -1,8 +1,8 @@
 /*
- * Ternary MLP hover controller (bit-serial, fully unrolled).
+ * Ternary MLP hover controller (time-multiplexed ROM, P = 1).
  * Network [18, 32, 32, 4]: int8 inputs, ternary weights as logic constants,
  * requant to 0..127 after each hidden layer, raw 14-bit accumulators out.
- * About 1248 clock cycles from start to done.
+ * About 2938 clock cycles from start to done.
  * SPDX-License-Identifier: Apache-2.0
  */
 
