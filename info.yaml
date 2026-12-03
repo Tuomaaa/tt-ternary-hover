@@ -1,0 +1,51 @@
+# Tiny Tapeout project information
+project:
+  title:        "Ternary MLP hover controller"
+  author:       "Tuomaaa"
+  discord:      ""
+  description:  "Hardwired ternary 2x32 MLP that maps quadrotor state to 4 motor commands"
+  language:     "Verilog"
+  clock_hz:     50000000
+
+  # How many tiles your design occupies? A single tile is about 167x108 uM.
+  tiles: "6x2"          # Valid values: 1x1, 1x2, 2x2, 3x2, 4x2, 6x2 or 8x2
+
+  top_module:  "tt_um_ternary_mlp_hover"
+
+  source_files:
+    - "project.v"
+    - "mlp.v"
+
+pinout:
+  # Inputs
+  ui[0]: "in_data[0]"
+  ui[1]: "in_data[1]"
+  ui[2]: "in_data[2]"
+  ui[3]: "in_data[3]"
+  ui[4]: "in_data[4]"
+  ui[5]: "in_data[5]"
+  ui[6]: "in_data[6]"
+  ui[7]: "in_data[7]"
+
+  # Outputs
+  uo[0]: "out_byte[0]"
+  uo[1]: "out_byte[1]"
+  uo[2]: "out_byte[2]"
+  uo[3]: "out_byte[3]"
+  uo[4]: "out_byte[4]"
+  uo[5]: "out_byte[5]"
+  uo[6]: "out_byte[6]"
+  uo[7]: "out_byte[7]"
+
+  # Bidirectional pins
+  uio[0]: "in_valid (input)"
+  uio[1]: "start (input)"
+  uio[2]: "out_sel[0] (input)"
+  uio[3]: "out_sel[1] (input)"
+  uio[4]: "hi_byte (input)"
+  uio[5]: "busy (output)"
+  uio[6]: "done (output)"
+  uio[7]: ""
+
+# Do not change!
+yaml_version: 6
