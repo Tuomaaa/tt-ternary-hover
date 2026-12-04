@@ -1,8 +1,8 @@
 /*
- * Ternary MLP hover controller (time-multiplexed ROM, P = 1).
- * Network [18, 32, 32, 4]: int8 inputs, ternary weights as logic constants,
+ * Ternary MLP hover controller (time-multiplexed ROM, P = 1, layer 1 with 22 int8 columns).
+ * Network [22, 32, 32, 4]: int8 inputs, ternary weights as logic constants,
  * requant to 0..127 after each hidden layer, raw 14-bit accumulators out.
- * About 2938 clock cycles from start to done.
+ * About 3241 clock cycles from start to done.
  * SPDX-License-Identifier: Apache-2.0
  */
 
@@ -35,7 +35,7 @@ module tt_um_ternary_mlp_hover (
   wire start    = ss[1] & ~ss[2];
 
   wire busy, done;
-  wire [13:0] od;
+  wire [20:0] od;
   tthov_mlp_top core (
       .clk(clk), .rst_n(rst_n),
       .in_valid(in_valid), .in_data(ui_in), .start(start),
@@ -47,6 +47,6 @@ module tt_um_ternary_mlp_hover (
   assign uio_out = {1'b0, done, busy, 5'b00000};
   assign uio_oe  = 8'b0110_0000;
 
-  wire _unused = &{ena, uio_in[7:5], 1'b0};
+  wire _unused = &{ena, uio_in[7:5], od[20:14], 1'b0};
 
 endmodule
