@@ -12,7 +12,7 @@ After each hidden layer a shared serial unit requantizes the accumulator to
 constants m, n, b in a small constant table. The output layer gives raw
 14-bit signed accumulators. The host applies the output scale.
 
-One inference takes about 2938 clock cycles (58.8 us at 50 MHz).
+One inference takes about 3129 clock cycles (62.6 us at 50 MHz).
 
 ## How to test
 
