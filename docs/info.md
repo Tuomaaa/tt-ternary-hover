@@ -1,7 +1,7 @@
 ## How it works
 
 A small neural network controller for a nano quadrotor, trained to imitate a
-nonlinear MPC (hover task). The network is [18, 32, 32, 4]: 18 int8 state inputs,
+nonlinear MPC (hover task). The network is [19, 32, 32, 4]: 19 int8 state inputs,
 two hidden layers of 32, and 4 outputs (one per motor). Every weight is
 ternary (-1, 0, +1) and is a constant in the logic. No weight memory exists.
 
@@ -12,12 +12,12 @@ After each hidden layer a shared serial unit requantizes the accumulator to
 constants m, n, b in a small constant table. The output layer gives raw
 14-bit signed accumulators. The host applies the output scale.
 
-One inference takes about 2938 clock cycles (58.8 us at 50 MHz).
+One inference takes about 3179 clock cycles (63.6 us at 50 MHz).
 
 ## How to test
 
 1. Reset. Set uio[0] (in_valid) and uio[1] (start) low.
-2. For each of the 18 inputs: put the int8 value on ui_in, then pulse
+2. For each of the 19 inputs: put the int8 value on ui_in, then pulse
    in_valid (low, high, low). Hold ui_in while in_valid is high. Each pulse
    must last at least 3 clock cycles.
 3. Pulse start. busy (uio[5]) goes high. Wait for done (uio[6]).
