@@ -7,6 +7,7 @@ on:
 jobs:
   gds:
     runs-on: ubuntu-24.04
+    timeout-minutes: 45
     steps:
       - name: checkout repo
         uses: actions/checkout@v6
@@ -14,13 +15,14 @@ jobs:
           submodules: recursive
 
       - name: Build GDS
-        uses: TinyTapeout/tt-gds-action@ttsky26d
+        uses: ./.github/actions/tt-gds
         with:
           pdk: sky130A
 
   precheck:
     needs: gds
     runs-on: ubuntu-24.04
+    timeout-minutes: 45
     steps:
       - name: Run Tiny Tapeout Precheck
         uses: TinyTapeout/tt-gds-action/precheck@ttsky26d
@@ -28,6 +30,7 @@ jobs:
   gl_test:
     needs: gds
     runs-on: ubuntu-24.04
+    timeout-minutes: 45
     steps:
       - name: checkout repo
         uses: actions/checkout@v6
@@ -40,6 +43,7 @@ jobs:
   viewer:
     needs: gds
     runs-on: ubuntu-24.04
+    timeout-minutes: 45
     permissions:
       pages: write      # to deploy to Pages
       id-token: write   # to verify the deployment originates from an appropriate source
