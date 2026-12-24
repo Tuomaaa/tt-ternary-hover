@@ -46,22 +46,34 @@ jobs:
       - name: Gate-level test
         run: |
           ls runs/wokwi/*resizertimingpostcts*/
-          cp runs/wokwi/*resizertimingpostcts*/*.nl.v test/gate_level_netlist.v
-          cd test
-          export PDK_ROOT=$(dirname $(ls -d $PDK_ROOT/ciel/*/versions/*/$PDK | head -1)); ls $PDK_ROOT/$PDK/libs.ref
-          for pass in models delay; do
-            if [ $pass = delay ]; then
-              if [ $PDK = sky130A ]; then continue; fi
-              f=$PDK_ROOT/$PDK/libs.ref/sg13cmos5l_stdcell/verilog/sg13cmos5l_stdcell.v
-              sed -i 's/buf (Q, raw_Q);/buf #1 (Q, raw_Q);/; s/buf (Q_N, raw_Q_N);/buf #1 (Q_N, raw_Q_N);/' $f
-              grep -c 'buf #1' $f || true
-            fi
-            make clean > /dev/null 2>&1; rm -f results.xml
-            GATES=yes timeout 15m make > $pass.log 2>&1 || true
-            python3 - $pass <<'P'
-          import re,sys
-          t = open(sys.argv[1]+'.log',errors='ignore').read().splitlines()
-          key = [l.strip()[:220] for l in t if re.search(r'Error|error|PASS|FAIL|expected|did not|warning|sorry',l)]
-          print('::notice title=gl '+sys.argv[1]+'::'+'%0A'.join([sys.argv[1]]+key[:15]+['...']+key[-8:]+['... tail']+[l[:300] for l in t[-14:]]))
+          if [ $PDK = sky130A ]; then ext=pnl; else ext=nl; fi
+          cp runs/wokwi/*resizertimingpostcts*/*.$ext.v test/gate_level_netlist.v
+          sed -i '$ d' test/tb.v; tail -3 test/tb.v
+          printf '  initial begin $dumpfile("gl.vcd"); $dumpvars(1, tb.user_project); #26000 $dumpoff; end
+endmodule
+' >> test/tb.v
+          REF=$(ls -d $PDK_ROOT/ciel/*/versions/*/$PDK/libs.ref | head -1)
+          one() {
+            cp -r test run_$1; cd run_$1
+            mkdir -p pdk/$PDK/libs.ref
+            for d in $(ls $REF | grep -E 'stdcell|_io|fd_sc_hd$'); do mkdir -p pdk/$PDK/libs.ref/$d; cp -rL $REF/$d/verilog pdk/$PDK/libs.ref/$d/; done
+            F=$(find pdk -name '*.v')
+            case $1 in
+              delay) sed -i 's/buf (Q, raw_Q);/buf #1 (Q, raw_Q);/; s/buf (Q_N, raw_Q_N);/buf #1 (Q_N, raw_Q_N);/' $F;;
+              zero) sed -i -E "s/^( *|	*)reg +(q|Q) *;/&  initial  = 1'b0;/" $F;;
+              one) sed -i -E "s/^( *|	*)reg +(q|Q) *;/&  initial  = 1'b1;/" $F;;
+            esac
+            echo "changed lines: $(cat $F | grep -c -E "buf #1|initial (q|Q) = 1")" > note.txt
+            export PDK_ROOT=$PWD/pdk
+            GATES=yes timeout 20m make > log.txt 2>&1 || true
+            if [ -f gl.vcd ]; then python3 ../cores/xtrace.py gate_level_netlist.v gl.vcd 2300 > x.txt 2>&1; else echo no vcd > x.txt; fi
+          }
+          for p in x delay zero one; do ( one $p ) & done; wait
+          python3 - <<'P'
+          import re
+          for p in ('x','delay','zero','one'):
+              t = open(f'run_{p}/log.txt',errors='ignore').read().splitlines()
+              key = list(dict.fromkeys(l.strip()[:200] for l in t if re.search(r'rror|expected|did not|PASS=|not driven',l)))
+              out = [p,open(f'run_{p}/note.txt').read().strip()]+key[:4]+['...']+key[-3:]+open(f'run_{p}/x.txt').read().splitlines()
+              print(f'::notice title=gl {p}::'+'%0A'.join(l.replace('%','%25')[:420] for l in out))
           P
-          done
