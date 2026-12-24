@@ -1,0 +1,58 @@
+name: probe
+
+on:
+  push:
+
+concurrency:
+  group: probe
+  cancel-in-progress: true
+
+jobs:
+  probe:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      max-parallel: 12
+      matrix:
+        include:
+          - {core: h32-sky, tag: u10, pdk: sky130A, set: '{"CLOCK_UNCERTAINTY_CONSTRAINT": 0.1, "PL_RESIZER_HOLD_SLACK_MARGIN": 0.03, "GRT_RESIZER_HOLD_SLACK_MARGIN": 0.02, "MAX_FANOUT_CONSTRAINT": 32}'}
+          - {core: h32-sky, tag: u05, pdk: sky130A, set: '{"CLOCK_UNCERTAINTY_CONSTRAINT": 0.05, "PL_RESIZER_HOLD_SLACK_MARGIN": 0.03, "GRT_RESIZER_HOLD_SLACK_MARGIN": 0.02, "MAX_FANOUT_CONSTRAINT": 32}'}
+          - {core: h32-sky, tag: u10open, pdk: sky130A, set: '{"CLOCK_UNCERTAINTY_CONSTRAINT": 0.1, "PL_RESIZER_HOLD_SLACK_MARGIN": 0.03, "GRT_RESIZER_HOLD_SLACK_MARGIN": 0.02, "MAX_FANOUT_CONSTRAINT": 32, "GRT_ADJUSTMENT": 0.1}'}
+          - {core: h40d-sky, tag: u10, pdk: sky130A, set: '{"CLOCK_UNCERTAINTY_CONSTRAINT": 0.1, "PL_RESIZER_HOLD_SLACK_MARGIN": 0.03, "GRT_RESIZER_HOLD_SLACK_MARGIN": 0.02, "MAX_FANOUT_CONSTRAINT": 32}'}
+          - {core: h40d-sky, tag: u05, pdk: sky130A, set: '{"CLOCK_UNCERTAINTY_CONSTRAINT": 0.05, "PL_RESIZER_HOLD_SLACK_MARGIN": 0.03, "GRT_RESIZER_HOLD_SLACK_MARGIN": 0.02, "MAX_FANOUT_CONSTRAINT": 32}'}
+          - {core: h40d-sky, tag: u00, pdk: sky130A, set: '{"CLOCK_UNCERTAINTY_CONSTRAINT": 0.0, "PL_RESIZER_HOLD_SLACK_MARGIN": 0.05, "GRT_RESIZER_HOLD_SLACK_MARGIN": 0.02, "MAX_FANOUT_CONSTRAINT": 32}'}
+          - {core: h40d-sky, tag: u10open, pdk: sky130A, set: '{"CLOCK_UNCERTAINTY_CONSTRAINT": 0.1, "PL_RESIZER_HOLD_SLACK_MARGIN": 0.03, "GRT_RESIZER_HOLD_SLACK_MARGIN": 0.02, "MAX_FANOUT_CONSTRAINT": 32, "GRT_ADJUSTMENT": 0.1}'}
+          - {core: h40d-sky, tag: u10notime, pdk: sky130A, set: '{"CLOCK_UNCERTAINTY_CONSTRAINT": 0.1, "PL_RESIZER_HOLD_SLACK_MARGIN": 0.03, "GRT_RESIZER_HOLD_SLACK_MARGIN": 0.02, "MAX_FANOUT_CONSTRAINT": 32, "GRT_ADJUSTMENT": 0.1, "PL_TIMING_DRIVEN": false}'}
+          - {core: h40m-sky, tag: u10open, pdk: sky130A, set: '{"CLOCK_UNCERTAINTY_CONSTRAINT": 0.1, "PL_RESIZER_HOLD_SLACK_MARGIN": 0.03, "GRT_RESIZER_HOLD_SLACK_MARGIN": 0.02, "MAX_FANOUT_CONSTRAINT": 32, "GRT_ADJUSTMENT": 0.1}'}
+          - {core: h44m-sky, tag: u10open, pdk: sky130A, set: '{"CLOCK_UNCERTAINTY_CONSTRAINT": 0.1, "PL_RESIZER_HOLD_SLACK_MARGIN": 0.03, "GRT_RESIZER_HOLD_SLACK_MARGIN": 0.02, "MAX_FANOUT_CONSTRAINT": 32, "GRT_ADJUSTMENT": 0.1}'}
+          - {core: h32-ihp, tag: u05, pdk: ihp-sg13cmos5l, set: '{"CLOCK_UNCERTAINTY_CONSTRAINT": 0.05, "PL_RESIZER_HOLD_SLACK_MARGIN": 0.03, "GRT_RESIZER_HOLD_SLACK_MARGIN": 0.02, "MAX_FANOUT_CONSTRAINT": 32, "GRT_ADJUSTMENT": 0.1}'}
+          - {core: h32-ihp, tag: u00, pdk: ihp-sg13cmos5l, set: '{"CLOCK_UNCERTAINTY_CONSTRAINT": 0.0, "PL_RESIZER_HOLD_SLACK_MARGIN": 0.05, "GRT_RESIZER_HOLD_SLACK_MARGIN": 0.02, "MAX_FANOUT_CONSTRAINT": 32, "GRT_ADJUSTMENT": 0.1}'}
+          - {core: h44d-ihp3, tag: u05, pdk: ihp-sg13cmos5l, set: '{"CLOCK_UNCERTAINTY_CONSTRAINT": 0.05, "PL_RESIZER_HOLD_SLACK_MARGIN": 0.03, "GRT_RESIZER_HOLD_SLACK_MARGIN": 0.02, "MAX_FANOUT_CONSTRAINT": 32, "GRT_ADJUSTMENT": 0.1}'}
+          - {core: h44d-ihp3, tag: u05d75, pdk: ihp-sg13cmos5l, set: '{"CLOCK_UNCERTAINTY_CONSTRAINT": 0.05, "PL_RESIZER_HOLD_SLACK_MARGIN": 0.03, "GRT_RESIZER_HOLD_SLACK_MARGIN": 0.02, "MAX_FANOUT_CONSTRAINT": 32, "GRT_ADJUSTMENT": 0.1, "PL_TARGET_DENSITY_PCT": 75}'}
+    name: ${{ matrix.core }} ${{ matrix.tag }}
+    env:
+      PDK: ${{ matrix.pdk }}
+      PDK_ROOT: /home/runner/pdk
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
+        with:
+          repository: TinyTapeout/tt-support-tools
+          path: tt
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.11'
+      - run: pip install -r tt/requirements.txt librelane==3.1.0
+      - name: Select the core and the settings
+        run: |
+          cp -r cores/${{ matrix.core }}/. .
+          python3 set.py '${{ matrix.set }}'
+          ./tt/tt_tool.py --create-user-config --pdk $PDK
+      - name: Run to global routing
+        run: |
+          mkdir -p runs/wokwi
+          timeout 20m python -m librelane --pdk-root $PDK_ROOT --docker-no-tty --dockerized --pdk $PDK --run-tag wokwi --force-run-dir runs/wokwi --hide-progress-bar --to OpenROAD.ResizerTimingPostGRT src/config_merged.json
+      - name: Layout numbers
+        if: always()
+        run: python3 report.py '${{ matrix.core }} ${{ matrix.tag }}'
