@@ -17,6 +17,8 @@ jobs:
         include:
           - {core: h32g8-ihp, pdk: ihp-sg13cmos5l}
           - {core: h32g4-sky, pdk: sky130A}
+          - {core: h40g4-sky3, pdk: sky130A}
+          - {core: h44g4-sky3, pdk: sky130A}
     name: ${{ matrix.core }} gl
     env:
       PDK: ${{ matrix.pdk }}
@@ -66,7 +68,7 @@ jobs:
             esac
             echo "changed lines: $(cat $F | grep -c -E "buf #1|initial (q|Q) = 1")" > note.txt
             export PDK_ROOT=$PWD/pdk
-            GATES=yes timeout 20m make > log.txt 2>&1 || true
+            GATES=yes timeout 20m make FST= > log.txt 2>&1 || true
             if [ -f gl.vcd ]; then python3 ../cores/xtrace.py gate_level_netlist.v gl.vcd 2300 > x.txt 2>&1; else echo no vcd > x.txt; fi
           }
           for p in x delay zero one; do ( one $p ) & done; wait

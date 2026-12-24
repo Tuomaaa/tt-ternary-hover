@@ -7,12 +7,14 @@ import re
 import sys
 from collections import Counter
 
-net_text = re.sub(r'//.*|\(\*.*?\*\)|/\*.*?\*/','',open(sys.argv[1]).read(),flags=re.S if False else 0)
+net_text = re.sub(r'//.*|\(\*.*?\*\)|/\*.*?\*/','',open(sys.argv[1]).read())
 clean = lambda n:n.strip().lstrip('\\').replace(' ','')
 OUT = ('Q','Q_N','X','Y','GCLK','L_HI','L_LO','HI','LO','COUT','SUM')
-driver = {}
+driver,loads = {},Counter()
 for m in re.finditer(r'\b(sg13\w+|sky130\w+)\s+(\\\S+\s|\w+)\s*\((.*?)\);',net_text,re.S):
     pins = {p:clean(n) for p,n in re.findall(r'\.(\w+)\s*\(([^()]*)\)',m[3])}
+    for p,n in pins.items():
+        if p not in OUT: loads[n] += 1
     for p in OUT:
         if p in pins:
             driver[pins[p]] = (m[1].split('__')[-1].replace('sg13cmos5l_',''),clean(m[2]),{k:v for k,v in pins.items() if k not in OUT and k not in ('VDD','VSS','VPWR','VGND','VPB','VNB')})
@@ -26,7 +28,10 @@ def snapshot():
     group = Counter(re.sub(r'\[\d+\]','',n) for n in x)
     print(f'{len(driver)} cells, {len(seq)} flip-flops and gates, {len(x)} unknown at {start} ns')
     print('groups',dict(group.most_common(25)))
-with open(sys.argv[2]) as f:
+    # Nets that are unknown although all inputs of their driver are known, and nets without a driver cell.
+    root = [n for n in loads if value.get(n) == 'x' and (n not in driver or (n not in seq and all(value.get(i) in ('0','1') for i in driver[n][2].values())))]
+    print('roots',len(root),[(n,driver.get(n,('no driver',))[0],loads[n]) for n in root[:12]])
+with open(sys.argv[2],errors='replace') as f:
     head = True
     for line in f:
         if head:
