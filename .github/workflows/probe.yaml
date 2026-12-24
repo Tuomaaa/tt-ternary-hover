@@ -13,21 +13,17 @@ jobs:
     timeout-minutes: 30
     strategy:
       fail-fast: false
-      max-parallel: 6
+      max-parallel: 4
       matrix:
         include:
-          - {core: h48m-sky, tag: area0, pdk: sky130A, set: '{}'}
-          - {core: h44m-sky, tag: area0, pdk: sky130A, set: '{}'}
-          - {core: h40d-sky, tag: area0, pdk: sky130A, set: '{}'}
-          - {core: h32-sky, tag: area0, pdk: sky130A, set: '{}'}
-          - {core: h40m-sky, tag: area1, pdk: sky130A, set: '{"SYNTH_STRATEGY": "AREA 1"}'}
-          - {core: h40m-sky, tag: area2, pdk: sky130A, set: '{"SYNTH_STRATEGY": "AREA 2"}'}
-          - {core: h40m-sky, tag: area3, pdk: sky130A, set: '{"SYNTH_STRATEGY": "AREA 3"}'}
-          - {core: h32m-ihp, tag: area0, pdk: ihp-sg13cmos5l, set: '{}'}
-          - {core: h40m-ihp, tag: area0, pdk: ihp-sg13cmos5l, set: '{}'}
-          - {core: h44m-ihp, tag: area0, pdk: ihp-sg13cmos5l, set: '{}'}
-          - {core: h32-ihp, tag: area0, pdk: ihp-sg13cmos5l, set: '{}'}
-          - {core: h48m-ihp3, tag: area0, pdk: ihp-sg13cmos5l, set: '{}'}
+          - {core: h44n-sky, tag: nib, pdk: sky130A, set: '{}'}
+          - {core: h44r-sky, tag: row2, pdk: sky130A, set: '{}'}
+          - {core: h48n-sky, tag: nib, pdk: sky130A, set: '{}'}
+          - {core: h48r-sky, tag: row2, pdk: sky130A, set: '{}'}
+          - {core: h44d-sky, tag: area0, pdk: sky130A, set: '{}'}
+          - {core: h44m-sky, tag: area2, pdk: sky130A, set: '{"SYNTH_STRATEGY": "AREA 2"}'}
+          - {core: h44m-sky, tag: d90, pdk: sky130A, set: '{"PL_TARGET_DENSITY_PCT": 90}'}
+          - {core: h48m-sky, tag: area2, pdk: sky130A, set: '{"SYNTH_STRATEGY": "AREA 2"}'}
     name: ${{ matrix.core }} ${{ matrix.tag }}
     env:
       PDK: ${{ matrix.pdk }}
