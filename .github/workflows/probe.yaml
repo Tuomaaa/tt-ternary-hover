@@ -13,17 +13,21 @@ jobs:
     timeout-minutes: 30
     strategy:
       fail-fast: false
-      max-parallel: 3
+      max-parallel: 6
       matrix:
         include:
-          - {core: h40m-sky, tag: free72, pdk: sky130A, set: '{"PL_ROUTABILITY_DRIVEN": false, "PL_TARGET_DENSITY_PCT": 72}'}
-          - {core: h40m-sky, tag: free82, pdk: sky130A, set: '{"PL_ROUTABILITY_DRIVEN": false, "PL_TARGET_DENSITY_PCT": 82}'}
-          - {core: h40m-sky, tag: free90, pdk: sky130A, set: '{"PL_ROUTABILITY_DRIVEN": false, "PL_TARGET_DENSITY_PCT": 90}'}
-          - {core: h40m-sky, tag: d88, pdk: sky130A, set: '{"PL_TARGET_DENSITY_PCT": 88}'}
-          - {core: h40m-sky, tag: coef05, pdk: sky130A, set: '{"PL_TARGET_DENSITY_PCT": 72, "PL_WIRE_LENGTH_COEF": 0.05}'}
-          - {core: h40m-sky, tag: area0, pdk: sky130A, set: '{"PL_TARGET_DENSITY_PCT": 72, "SYNTH_STRATEGY": "AREA 0"}'}
-          - {core: h40d-sky, tag: free72, pdk: sky130A, set: '{"PL_ROUTABILITY_DRIVEN": false, "PL_TARGET_DENSITY_PCT": 72}'}
-          - {core: h44m-sky, tag: free82, pdk: sky130A, set: '{"PL_ROUTABILITY_DRIVEN": false, "PL_TARGET_DENSITY_PCT": 82}'}
+          - {core: h48m-sky, tag: area0, pdk: sky130A, set: '{}'}
+          - {core: h44m-sky, tag: area0, pdk: sky130A, set: '{}'}
+          - {core: h40d-sky, tag: area0, pdk: sky130A, set: '{}'}
+          - {core: h32-sky, tag: area0, pdk: sky130A, set: '{}'}
+          - {core: h40m-sky, tag: area1, pdk: sky130A, set: '{"SYNTH_STRATEGY": "AREA 1"}'}
+          - {core: h40m-sky, tag: area2, pdk: sky130A, set: '{"SYNTH_STRATEGY": "AREA 2"}'}
+          - {core: h40m-sky, tag: area3, pdk: sky130A, set: '{"SYNTH_STRATEGY": "AREA 3"}'}
+          - {core: h32m-ihp, tag: area0, pdk: ihp-sg13cmos5l, set: '{}'}
+          - {core: h40m-ihp, tag: area0, pdk: ihp-sg13cmos5l, set: '{}'}
+          - {core: h44m-ihp, tag: area0, pdk: ihp-sg13cmos5l, set: '{}'}
+          - {core: h32-ihp, tag: area0, pdk: ihp-sg13cmos5l, set: '{}'}
+          - {core: h48m-ihp3, tag: area0, pdk: ihp-sg13cmos5l, set: '{}'}
     name: ${{ matrix.core }} ${{ matrix.tag }}
     env:
       PDK: ${{ matrix.pdk }}
