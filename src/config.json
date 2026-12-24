@@ -18,12 +18,18 @@
   "//": "CLOCK_PERIOD - Increase this in case you are getting setup time violations.",
   "//": "The value is in nanoseconds, so 20ns == 50MHz.",
   "CLOCK_PERIOD": 20,
-  "CLOCK_UNCERTAINTY_CONSTRAINT": 0.1,
   "MAX_FANOUT_CONSTRAINT": 32,
-
-  "//": "Hold slack margin - Increase them in case you are getting hold violations.",
   "PL_RESIZER_HOLD_SLACK_MARGIN": 0.03,
   "GRT_RESIZER_HOLD_SLACK_MARGIN": 0.02,
+  "GRT_ADJUSTMENT": 0.1,
+  "CLOCK_UNCERTAINTY_CONSTRAINT": 0.1,
+  "DESIGN_REPAIR_MAX_SLEW_PCT": 5,
+  "DESIGN_REPAIR_MAX_CAP_PCT": 5,
+  "MAX_TRANSITION_CONSTRAINT": 1.2,
+  "MAX_CAPACITANCE_CONSTRAINT": 0.4,
+
+
+  "//": "Hold slack margin - Increase them in case you are getting hold violations.",
 
   "//": "RUN_LINTER, LINTER_INCLUDE_PDK_MODELS - Disabling the linter is not recommended!",
   "RUN_LINTER": 1,
@@ -33,7 +39,7 @@
   "//": "https://tinytapeout.com/faq/#how-can-i-map-an-additional-external-clock-to-one-of-the-gpios",
   "CLOCK_PORT": "clk",
 
-  "SYNTH_STRATEGY": "DEFAULT",
+  "SYNTH_STRATEGY": "AREA 0",
   "LINTER_DEFINES": ["SYNTHESIS"],
 
   "//": "Configuration docs: https://librelane.readthedocs.io/en/latest/reference/configuration.html",
