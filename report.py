@@ -26,3 +26,6 @@ logs = sorted(glob.glob('runs/wokwi/[0-9]*-*/*.log'),key=lambda p:int(p.split('/
 if logs:
     out += [logs[-1]]+[l.rstrip()[:160] for l in open(logs[-1],errors='ignore')][-6:]
 print('::notice title=probe::'+'%0A'.join(out))
+for p in sorted(glob.glob('runs/wokwi/*detailedrouting*/*.log')):
+    t = [l.rstrip()[:120] for l in open(p,errors='ignore') if l.strip()]
+    print('::notice title=drt::'+'%0A'.join([f'{p} {len(t)} lines']+t[:25]+['...']+t[25:][-70:]))

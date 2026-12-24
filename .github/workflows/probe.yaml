@@ -10,20 +10,19 @@ concurrency:
 jobs:
   probe:
     runs-on: ubuntu-26.04
-    timeout-minutes: 30
+    timeout-minutes: 45
     strategy:
       fail-fast: false
-      max-parallel: 4
+      max-parallel: 7
       matrix:
         include:
-          - {core: h44n-sky, tag: nib, pdk: sky130A, set: '{}'}
-          - {core: h44r-sky, tag: row2, pdk: sky130A, set: '{}'}
-          - {core: h48n-sky, tag: nib, pdk: sky130A, set: '{}'}
-          - {core: h48r-sky, tag: row2, pdk: sky130A, set: '{}'}
-          - {core: h44d-sky, tag: area0, pdk: sky130A, set: '{}'}
-          - {core: h44m-sky, tag: area2, pdk: sky130A, set: '{"SYNTH_STRATEGY": "AREA 2"}'}
-          - {core: h44m-sky, tag: d90, pdk: sky130A, set: '{"PL_TARGET_DENSITY_PCT": 90}'}
-          - {core: h48m-sky, tag: area2, pdk: sky130A, set: '{"SYNTH_STRATEGY": "AREA 2"}'}
+          - {core: h32-sky, tag: base, pdk: sky130A, set: '{}'}
+          - {core: h32-sky, tag: it1, pdk: sky130A, set: '{"DRT_OPT_ITERS": 1}'}
+          - {core: h32-sky, tag: it6, pdk: sky130A, set: '{"DRT_OPT_ITERS": 6}'}
+          - {core: h32-sky, tag: noant, pdk: sky130A, set: '{"DRT_OPT_ITERS": 6, "RUN_ANTENNA_REPAIR": false}'}
+          - {core: h32-sky, tag: thr1, pdk: sky130A, set: '{"DRT_OPT_ITERS": 6, "OPENROAD_THREADS": 1}'}
+          - {core: h40t-sky, tag: it6, pdk: sky130A, set: '{"DRT_OPT_ITERS": 6}'}
+          - {core: h32-ihp, tag: it6, pdk: ihp-sg13cmos5l, set: '{"DRT_OPT_ITERS": 6}'}
     name: ${{ matrix.core }} ${{ matrix.tag }}
     env:
       PDK: ${{ matrix.pdk }}
@@ -46,7 +45,7 @@ jobs:
       - name: Run to global routing
         run: |
           mkdir -p runs/wokwi
-          timeout 20m python -m librelane --pdk-root $PDK_ROOT --docker-no-tty --dockerized --pdk $PDK --run-tag wokwi --force-run-dir runs/wokwi --hide-progress-bar --to OpenROAD.ResizerTimingPostGRT src/config_merged.json
+          timeout -s INT -k 1m 28m python -m librelane --pdk-root $PDK_ROOT --docker-no-tty --dockerized --pdk $PDK --run-tag wokwi --force-run-dir runs/wokwi --hide-progress-bar --to OpenROAD.DetailedRouting src/config_merged.json
       - name: Layout numbers
         if: always()
         run: python3 report.py '${{ matrix.core }} ${{ matrix.tag }}'
