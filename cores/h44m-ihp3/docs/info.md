@@ -1,6 +1,6 @@
 ## How it works
 
-A small neural network with hardwired weights: H44, two T matrices, shared constants. It has 43 inputs of 12 bits,
+A small neural network with hardwired weights: H44, two T matrices, ROM in blocks. It has 43 inputs of 12 bits,
 int8 weights in the first layer, ternary weights in the other layers, and 4 outputs.
 The core is bit-serial over the data and has one adder.
 
