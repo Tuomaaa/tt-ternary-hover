@@ -49,9 +49,7 @@ jobs:
           if [ $PDK = sky130A ]; then ext=pnl; else ext=nl; fi
           cp runs/wokwi/*resizertimingpostcts*/*.$ext.v test/gate_level_netlist.v
           sed -i '$ d' test/tb.v; tail -3 test/tb.v
-          printf '  initial begin $dumpfile("gl.vcd"); $dumpvars(1, tb.user_project); #26000 $dumpoff; end
-endmodule
-' >> test/tb.v
+          printf '  initial begin $dumpfile("gl.vcd"); $dumpvars(1, tb.user_project); #26000 $dumpoff; end\nendmodule\n' >> test/tb.v
           REF=$(ls -d $PDK_ROOT/ciel/*/versions/*/$PDK/libs.ref | head -1)
           one() {
             cp -r test run_$1; cd run_$1
@@ -60,8 +58,8 @@ endmodule
             F=$(find pdk -name '*.v')
             case $1 in
               delay) sed -i 's/buf (Q, raw_Q);/buf #1 (Q, raw_Q);/; s/buf (Q_N, raw_Q_N);/buf #1 (Q_N, raw_Q_N);/' $F;;
-              zero) sed -i -E "s/^( *|	*)reg +(q|Q) *;/&  initial  = 1'b0;/" $F;;
-              one) sed -i -E "s/^( *|	*)reg +(q|Q) *;/&  initial  = 1'b1;/" $F;;
+              zero) sed -i -E "s/^( *|\t*)reg +(q|Q) *;/&  initial \2 = 1'b0;/" $F;;
+              one) sed -i -E "s/^( *|\t*)reg +(q|Q) *;/&  initial \2 = 1'b1;/" $F;;
             esac
             echo "changed lines: $(cat $F | grep -c -E "buf #1|initial (q|Q) = 1")" > note.txt
             export PDK_ROOT=$PWD/pdk
