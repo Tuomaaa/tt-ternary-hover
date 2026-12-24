@@ -13,21 +13,17 @@ jobs:
     timeout-minutes: 30
     strategy:
       fail-fast: false
-      max-parallel: 10
+      max-parallel: 3
       matrix:
         include:
-          - {core: h32-sky, tag: t12, pdk: sky130A, set: '{"DESIGN_REPAIR_MAX_SLEW_PCT": 5, "DESIGN_REPAIR_MAX_CAP_PCT": 5, "MAX_TRANSITION_CONSTRAINT": 1.2, "MAX_CAPACITANCE_CONSTRAINT": 0.4}'}
-          - {core: h32m-sky, tag: t12, pdk: sky130A, set: '{"DESIGN_REPAIR_MAX_SLEW_PCT": 5, "DESIGN_REPAIR_MAX_CAP_PCT": 5, "MAX_TRANSITION_CONSTRAINT": 1.2, "MAX_CAPACITANCE_CONSTRAINT": 0.4}'}
-          - {core: h40d-sky, tag: t12, pdk: sky130A, set: '{"DESIGN_REPAIR_MAX_SLEW_PCT": 5, "DESIGN_REPAIR_MAX_CAP_PCT": 5, "MAX_TRANSITION_CONSTRAINT": 1.2, "MAX_CAPACITANCE_CONSTRAINT": 0.4}'}
-          - {core: h40m-sky, tag: slew, pdk: sky130A, set: '{"DESIGN_REPAIR_MAX_SLEW_PCT": 5, "DESIGN_REPAIR_MAX_CAP_PCT": 5}'}
-          - {core: h40m-sky, tag: t12, pdk: sky130A, set: '{"DESIGN_REPAIR_MAX_SLEW_PCT": 5, "DESIGN_REPAIR_MAX_CAP_PCT": 5, "MAX_TRANSITION_CONSTRAINT": 1.2, "MAX_CAPACITANCE_CONSTRAINT": 0.4}'}
-          - {core: h40m-sky, tag: t12d72, pdk: sky130A, set: '{"DESIGN_REPAIR_MAX_SLEW_PCT": 5, "DESIGN_REPAIR_MAX_CAP_PCT": 5, "MAX_TRANSITION_CONSTRAINT": 1.2, "MAX_CAPACITANCE_CONSTRAINT": 0.4, "PL_TARGET_DENSITY_PCT": 72}'}
-          - {core: h44m-sky, tag: t12, pdk: sky130A, set: '{"DESIGN_REPAIR_MAX_SLEW_PCT": 5, "DESIGN_REPAIR_MAX_CAP_PCT": 5, "MAX_TRANSITION_CONSTRAINT": 1.2, "MAX_CAPACITANCE_CONSTRAINT": 0.4}'}
-          - {core: h44m-sky, tag: t12d77, pdk: sky130A, set: '{"DESIGN_REPAIR_MAX_SLEW_PCT": 5, "DESIGN_REPAIR_MAX_CAP_PCT": 5, "MAX_TRANSITION_CONSTRAINT": 1.2, "MAX_CAPACITANCE_CONSTRAINT": 0.4, "PL_TARGET_DENSITY_PCT": 77}'}
-          - {core: h32m-ihp, tag: base, pdk: ihp-sg13cmos5l, set: '{}'}
-          - {core: h32m-ihp, tag: slew, pdk: ihp-sg13cmos5l, set: '{"DESIGN_REPAIR_MAX_SLEW_PCT": 5, "DESIGN_REPAIR_MAX_CAP_PCT": 5}'}
-          - {core: h32-ihp, tag: slew, pdk: ihp-sg13cmos5l, set: '{"DESIGN_REPAIR_MAX_SLEW_PCT": 5, "DESIGN_REPAIR_MAX_CAP_PCT": 5}'}
-          - {core: h44m-ihp3, tag: slew, pdk: ihp-sg13cmos5l, set: '{"DESIGN_REPAIR_MAX_SLEW_PCT": 5, "DESIGN_REPAIR_MAX_CAP_PCT": 5}'}
+          - {core: h40m-sky, tag: free72, pdk: sky130A, set: '{"PL_ROUTABILITY_DRIVEN": false, "PL_TARGET_DENSITY_PCT": 72}'}
+          - {core: h40m-sky, tag: free82, pdk: sky130A, set: '{"PL_ROUTABILITY_DRIVEN": false, "PL_TARGET_DENSITY_PCT": 82}'}
+          - {core: h40m-sky, tag: free90, pdk: sky130A, set: '{"PL_ROUTABILITY_DRIVEN": false, "PL_TARGET_DENSITY_PCT": 90}'}
+          - {core: h40m-sky, tag: d88, pdk: sky130A, set: '{"PL_TARGET_DENSITY_PCT": 88}'}
+          - {core: h40m-sky, tag: coef05, pdk: sky130A, set: '{"PL_TARGET_DENSITY_PCT": 72, "PL_WIRE_LENGTH_COEF": 0.05}'}
+          - {core: h40m-sky, tag: area0, pdk: sky130A, set: '{"PL_TARGET_DENSITY_PCT": 72, "SYNTH_STRATEGY": "AREA 0"}'}
+          - {core: h40d-sky, tag: free72, pdk: sky130A, set: '{"PL_ROUTABILITY_DRIVEN": false, "PL_TARGET_DENSITY_PCT": 72}'}
+          - {core: h44m-sky, tag: free82, pdk: sky130A, set: '{"PL_ROUTABILITY_DRIVEN": false, "PL_TARGET_DENSITY_PCT": 82}'}
     name: ${{ matrix.core }} ${{ matrix.tag }}
     env:
       PDK: ${{ matrix.pdk }}
