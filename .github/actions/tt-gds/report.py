@@ -23,6 +23,9 @@ route = []
 for p in sorted(glob.glob('runs/wokwi/*detailedrouting*/*.log')):
     route += re.findall(r'Start \d+\w* optimization iteration|Completing 100% with \d+ violations|number of violations = \d+',open(p).read(),re.I)
 print('::notice title=detailed routing::'+'%0A'.join(route[-90:] or ['not reached']))
+logs = sorted(glob.glob('runs/wokwi/[0-9]*-*/*.log'),key=lambda p:int(p.split('/')[2].split('-')[0]))
+tail = [l.rstrip()[:200] for l in open(logs[-1],errors='ignore')][-25:] if logs else []
+print('::notice title=last log::'+'%0A'.join(logs[-1:]+tail))
 over = []
 for p in sorted(glob.glob('runs/wokwi/*globalrouting*/*.log')):
     over += [' '.join(l.split()) for l in open(p) if re.match(r'\s*(met\d|li1|Metal\d|TopMetal\d|Total)\b.*\d',l)]
