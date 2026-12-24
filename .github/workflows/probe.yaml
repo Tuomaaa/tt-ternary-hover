@@ -18,7 +18,10 @@ jobs:
           - {core: h32g8-ihp, pdk: ihp-sg13cmos5l}
           - {core: h32g4-sky, pdk: sky130A}
           - {core: h40g4-sky3, pdk: sky130A}
-          - {core: h44g4-sky3, pdk: sky130A}
+          - {core: h44g4-ihp3, pdk: ihp-sg13cmos5l}
+          - {core: h32dg4-sky, pdk: sky130A}
+          - {core: h48s-sky3, pdk: sky130A}
+          - {core: h48dg4-sky3-t5, pdk: sky130A}
     name: ${{ matrix.core }} gl
     env:
       PDK: ${{ matrix.pdk }}
@@ -53,30 +56,14 @@ jobs:
           sed -i '$ d' test/tb.v; tail -3 test/tb.v
           printf '  initial begin $dumpfile("gl.vcd"); $dumpvars(1, tb.user_project); #26000 $dumpoff; end\nendmodule\n' >> test/tb.v
           REF=$(ls -d $PDK_ROOT/ciel/*/versions/*/$PDK/libs.ref | head -1)
-          one() {
-            cp -r test run_$1; cd run_$1
-            mkdir -p pdk/$PDK/libs.ref
-            for d in $(ls $REF | grep -E 'stdcell|_io|fd_sc_hd$'); do mkdir -p pdk/$PDK/libs.ref/$d; cp -rL $REF/$d/verilog pdk/$PDK/libs.ref/$d/; done
-            F=$(find pdk -name '*.v')
-            case $1 in
-              delay) sed -i 's/buf (Q, raw_Q);/buf #1 (Q, raw_Q);/; s/buf (Q_N, raw_Q_N);/buf #1 (Q_N, raw_Q_N);/' $F;;
-              zero|one)
-                [ $1 = zero ] && v=0 || v=1
-                for f in $F; do
-                  awk -v v=$v '/^primitive/{r=""} /^[ \t]*reg +[qQ] *;/{r=($0 ~ /Q/) ? "Q" : "q"} /^[ \t]*table/ && r!=""{print "initial " r " = 1\047b" v ";"} {print}' $f > f.v; mv f.v $f
-                done;;
-            esac
-            echo "changed lines: $(cat $F | grep -c -E "buf #1|initial (q|Q) = 1")" > note.txt
-            export PDK_ROOT=$PWD/pdk
-            GATES=yes timeout 20m make FST= > log.txt 2>&1 || true
-            if [ -f gl.vcd ]; then python3 ../cores/xtrace.py gate_level_netlist.v gl.vcd 2300 > x.txt 2>&1; else echo no vcd > x.txt; fi
-          }
-          for p in x delay zero one; do ( one $p ) & done; wait
+          export PDK_ROOT=$(dirname $(dirname $REF))
+          cd test
+          GATES=yes timeout 40m make FST= > log.txt 2>&1 || true
+          if [ -f gl.vcd ]; then python3 ../cores/xtrace.py gate_level_netlist.v gl.vcd 2300 > x.txt 2>&1; else echo no vcd > x.txt; fi
           python3 - <<'P'
           import re
-          for p in ('x','delay','zero','one'):
-              t = open(f'run_{p}/log.txt',errors='ignore').read().splitlines()
-              key = list(dict.fromkeys(l.strip()[:200] for l in t if re.search(r'rror|expected|did not|PASS=|not driven',l)))
-              out = [p,open(f'run_{p}/note.txt').read().strip()]+key[:4]+['...']+key[-3:]+open(f'run_{p}/x.txt').read().splitlines()
-              print(f'::notice title=gl {p}::'+'%0A'.join(l.replace('%','%25')[:420] for l in out))
+          t = open('log.txt',errors='ignore').read().splitlines()
+          key = list(dict.fromkeys(l.strip()[:200] for l in t if re.search(r'rror|expected|did not|PASS=|not driven',l)))
+          out = key[:4]+['...']+key[-3:]+open('x.txt').read().splitlines()
+          print('::notice title=gl::'+'%0A'.join(l.replace('%','%25')[:420] for l in out))
           P

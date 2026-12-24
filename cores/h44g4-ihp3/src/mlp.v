@@ -12,7 +12,7 @@ module tthov_shreg #(parameter W = 8, parameter N = 2) (
     reg [W*N-1:0] q;
     wire shift_clk;
 `ifdef SYNTHESIS
-    sky130_fd_sc_hd__dlclkp_1 gate (.CLK(clk), .GATE(sh), .GCLK(shift_clk));
+    sg13cmos5l_lgcp_1 gate (.CLK(clk), .GATE(sh), .GCLK(shift_clk));
 `else
     // Functional model only. Use the library model in a gate-level test.
     reg held;
@@ -36,7 +36,7 @@ module tthov_shreg1 #(parameter W = 8) (
     reg [W-1:0] q;
     wire shift_clk;
 `ifdef SYNTHESIS
-    sky130_fd_sc_hd__dlclkp_1 gate (.CLK(clk), .GATE(sh), .GCLK(shift_clk));
+    sg13cmos5l_lgcp_1 gate (.CLK(clk), .GATE(sh), .GCLK(shift_clk));
 `else
     // Functional model only. Use the library model in a gate-level test.
     reg held;
@@ -6431,9 +6431,15 @@ module tthov_mlp_top(input clk, rst_n, in_valid, start, input [7:0] in_data,
     wire signed [OW-1:0] selected = results[out_sel*OW+:OW];
     assign out_data = {{(32-OW){selected[OW-1]}},selected};
 
-    always @(posedge clk) begin
-        if (load && !high) low <= in_data;
-        if (!busy) begin
+    always @(posedge clk) if (load && !high) low <= in_data;
+    // busy clears the counters too, but a gate-level simulation cannot clear an X with that logic.
+    always @(posedge clk or negedge rst_n) begin
+        if (!rst_n) begin
+            layer <= 0;
+            row <= 0;
+            col <= 0;
+            n <= 0;
+        end else if (!busy) begin
             layer <= 0;
             row <= 0;
             col <= 0;
