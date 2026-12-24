@@ -48,12 +48,13 @@ jobs:
           ls runs/wokwi/*resizertimingpostcts*/
           cp runs/wokwi/*resizertimingpostcts*/*.nl.v test/gate_level_netlist.v
           cd test
+          export PDK_ROOT=$(dirname $(ls -d $PDK_ROOT/ciel/*/versions/*/$PDK | head -1)); ls $PDK_ROOT/$PDK/libs.ref
           for pass in models delay; do
             if [ $pass = delay ]; then
-              [ $PDK = sky130A ] && continue
+              if [ $PDK = sky130A ]; then continue; fi
               f=$PDK_ROOT/$PDK/libs.ref/sg13cmos5l_stdcell/verilog/sg13cmos5l_stdcell.v
               sed -i 's/buf (Q, raw_Q);/buf #1 (Q, raw_Q);/; s/buf (Q_N, raw_Q_N);/buf #1 (Q_N, raw_Q_N);/' $f
-              grep -c 'buf #1' $f
+              grep -c 'buf #1' $f || true
             fi
             make clean > /dev/null 2>&1; rm -f results.xml
             GATES=yes timeout 15m make > $pass.log 2>&1 || true
@@ -61,6 +62,6 @@ jobs:
           import re,sys
           t = open(sys.argv[1]+'.log',errors='ignore').read().splitlines()
           key = [l.strip()[:220] for l in t if re.search(r'Error|error|PASS|FAIL|expected|did not|warning|sorry',l)]
-          print('::notice title=gl '+sys.argv[1]+'::'+'%0A'.join([sys.argv[1]]+key[:15]+['...']+key[-12:]))
+          print('::notice title=gl '+sys.argv[1]+'::'+'%0A'.join([sys.argv[1]]+key[:15]+['...']+key[-8:]+['... tail']+[l[:300] for l in t[-14:]]))
           P
           done
