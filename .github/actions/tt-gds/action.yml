@@ -83,7 +83,7 @@ runs:
 
     - name: Make GDS with LibreLane
       shell: bash
-      run: timeout 75m ./tt/tt_tool.py --harden $TT_ARGS
+      run: timeout -s INT -k 3m 110m ./tt/tt_tool.py --harden $TT_ARGS
 
     # Local change: print the key numbers as notices. They are readable without a login.
     - name: Layout numbers
