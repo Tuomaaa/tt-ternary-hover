@@ -58,8 +58,11 @@ jobs:
             F=$(find pdk -name '*.v')
             case $1 in
               delay) sed -i 's/buf (Q, raw_Q);/buf #1 (Q, raw_Q);/; s/buf (Q_N, raw_Q_N);/buf #1 (Q_N, raw_Q_N);/' $F;;
-              zero) sed -i -E "s/^( *|\t*)reg +(q|Q) *;/&  initial \2 = 1'b0;/" $F;;
-              one) sed -i -E "s/^( *|\t*)reg +(q|Q) *;/&  initial \2 = 1'b1;/" $F;;
+              zero|one)
+                [ $1 = zero ] && v=0 || v=1
+                for f in $F; do
+                  awk -v v=$v '/^primitive/{r=""} /^[ \t]*reg +[qQ] *;/{r=($0 ~ /Q/) ? "Q" : "q"} /^[ \t]*table/ && r!=""{print "initial " r " = 1\047b" v ";"} {print}' $f > f.v; mv f.v $f
+                done;;
             esac
             echo "changed lines: $(cat $F | grep -c -E "buf #1|initial (q|Q) = 1")" > note.txt
             export PDK_ROOT=$PWD/pdk
