@@ -1,0 +1,52 @@
+name: probe
+
+on:
+  push:
+
+concurrency:
+  group: probe-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  probe:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        include:
+          - {core: h32-sky, tag: m1a, pdk: sky130A, set: '{"DRT_OPT_ITERS": 3, "GRT_LAYER_ADJUSTMENTS": [0.99, 0.5, 0.2, 0, 0, 0]}'}
+          - {core: h32-sky, tag: m1b, pdk: sky130A, set: '{"DRT_OPT_ITERS": 3, "GRT_LAYER_ADJUSTMENTS": [0.99, 0.8, 0.4, 0, 0, 0]}'}
+          - {core: h32-sky, tag: pad, pdk: sky130A, set: '{"DRT_OPT_ITERS": 3, "GPL_CELL_PADDING": 2, "DPL_CELL_PADDING": 2, "PL_TARGET_DENSITY_PCT": 80}'}
+          - {core: h32-sky, tag: padm1a, pdk: sky130A, set: '{"DRT_OPT_ITERS": 3, "GPL_CELL_PADDING": 2, "DPL_CELL_PADDING": 2, "PL_TARGET_DENSITY_PCT": 80, "GRT_LAYER_ADJUSTMENTS": [0.99, 0.5, 0.2, 0, 0, 0]}'}
+          - {core: h32-sky, tag: d56, pdk: sky130A, set: '{"DRT_OPT_ITERS": 3, "PL_TARGET_DENSITY_PCT": 56}'}
+          - {core: h32m-sky, tag: base, pdk: sky130A, set: '{"DRT_OPT_ITERS": 3}'}
+          - {core: h40t-sky, tag: m1a, pdk: sky130A, set: '{"DRT_OPT_ITERS": 3, "GRT_LAYER_ADJUSTMENTS": [0.99, 0.5, 0.2, 0, 0, 0]}'}
+          - {core: h32-sky, tag: base, pdk: sky130A, set: '{"DRT_OPT_ITERS": 3}'}
+    name: ${{ matrix.core }} ${{ matrix.tag }}
+    env:
+      PDK: ${{ matrix.pdk }}
+      PDK_ROOT: /home/runner/pdk
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
+        with:
+          repository: TinyTapeout/tt-support-tools
+          path: tt
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.11'
+      - run: pip install -r tt/requirements.txt librelane==3.1.0
+      - name: Select the core and the settings
+        run: |
+          cp -r cores/${{ matrix.core }}/. .
+          python3 set.py '${{ matrix.set }}'
+          ./tt/tt_tool.py --create-user-config --pdk $PDK
+      - name: Run to global routing
+        run: |
+          mkdir -p runs/wokwi
+          timeout -s INT -k 1m 40m python -m librelane --pdk-root $PDK_ROOT --docker-no-tty --dockerized --pdk $PDK --run-tag wokwi --force-run-dir runs/wokwi --hide-progress-bar --to OpenROAD.DetailedRouting src/config_merged.json
+      - name: Layout numbers
+        if: always()
+        run: python3 report.py '${{ matrix.core }} ${{ matrix.tag }}'
