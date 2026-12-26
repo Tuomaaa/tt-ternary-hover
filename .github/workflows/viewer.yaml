@@ -1,0 +1,59 @@
+name: viewer
+
+on:
+  push:
+    branches: ['viewer-*']
+  workflow_dispatch:
+
+env:
+  SOURCE_RUN: '51841335109'
+
+jobs:
+  viewer:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    permissions:
+      actions: read # to download the artifacts of the source run
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: tt_submission
+          path: tt_submission
+          run-id: ${{ env.SOURCE_RUN }}
+          github-token: ${{ github.token }}
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: gds_render
+          path: gh-pages
+          run-id: ${{ env.SOURCE_RUN }}
+          github-token: ${{ github.token }}
+
+      - name: Make the page
+        shell: bash
+        run: |
+          ls -lR tt_submission gh-pages
+          PDK=$(jq -r '.PDK' tt_submission/pdk.json)
+          echo "PDK=$PDK"
+          cp tt_submission/*.oas gh-pages/tinytapeout.oas
+          URL="https://tuomaaa.github.io/tt-ternary-hover/tinytapeout.oas"
+          cat > gh-pages/index.html << EOF
+          <!DOCTYPE html>
+          <html lang="en">
+          <head><meta charset="UTF-8"><title>Redirecting to 3D Viewer...</title></head>
+          <body><script>location.href = "https://gds-viewer.tinytapeout.com/?pdk=$PDK&model=$URL";</script></body>
+          </html>
+          EOF
+          cat gh-pages/index.html
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: gh-pages
+
+      - id: deployment
+        uses: actions/deploy-pages@v5
