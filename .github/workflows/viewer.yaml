@@ -38,9 +38,10 @@ jobs:
         shell: bash
         run: |
           ls -lR tt_submission gh-pages
-          PDK=$(jq -r '.PDK' tt_submission/pdk.json)
+          DIR=$(dirname "$(find tt_submission -name pdk.json | head -1)")
+          PDK=$(jq -r '.PDK' "$DIR/pdk.json")
           echo "PDK=$PDK"
-          cp tt_submission/*.oas gh-pages/tinytapeout.oas
+          cp "$DIR"/*.oas gh-pages/tinytapeout.oas
           URL="https://tuomaaa.github.io/tt-ternary-hover/tinytapeout.oas"
           cat > gh-pages/index.html << EOF
           <!DOCTYPE html>
