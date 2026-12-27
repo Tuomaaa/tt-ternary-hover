@@ -111,17 +111,19 @@ struct Host {
         c.cs = 1;
         c.mosi = int(rng()&1);
         c.wait(pick(2*CLK+500,20*CLK));
-        if (chance(.2)) {                               // SCK and MOSI of another chip on the bus, while cs is high
-            for (int i = int(pick(1,150)); i--;) {
-                c.mosi = int(rng()&1);
-                c.wait(low);
-                c.sck = 1;
-                c.wait(high);
-                c.sck = 0;
-            }
-            c.wait(pick(2*CLK+500,9*CLK));
-            count["bus traffic for another chip"]++;
+        if (chance(.2)) other();
+    }
+    void other() {                                      // SCK and MOSI of another chip on the bus, while cs is high
+        speed();
+        for (int i = int(pick(1,150)); i--;) {
+            c.mosi = int(rng()&1);
+            c.wait(low);
+            c.sck = 1;
+            c.wait(high);
+            c.sck = 0;
         }
+        c.wait(pick(2*CLK+500,9*CLK));
+        count["bus traffic for another chip"]++;
     }
     void junk(int bits) { frame(bits,[](int) { return int(rng()&1); }); }
 };
@@ -210,6 +212,11 @@ int main(int argc, char** argv) {
             host.junk(int(pick(1,chance(.5) ? 60 : 528)));
             count["transfers during a run"]++;
         }
+        if (chance(.15) && chip->busy < RUN-6000) {     // a transfer while the last layer gives its output bits
+            chip->wait((RUN-chip->busy-pick(2200,5400))*CLK);
+            host.junk(int(pick(1,60)));
+            count["transfers during the last layer"]++;
+        }
         if (chance(.02) && chip->busy < RUN-200) {      // a transfer over the end destroys the result, but not the next run
             chip->wait((RUN-chip->busy-pick(5,150))*CLK);
             host.junk(int(pick(200,500)));
@@ -222,6 +229,7 @@ int main(int argc, char** argv) {
         if (chip->busy != RUN) fail("length of a run",id,chip->busy,RUN);
         if ((chip->dut->uo_out&0xfe) || (chip->dut->uio_out&0xfe) || chip->dut->uio_oe != 0xff) fail("pins",id);
         waiting = lost ? -1 : id;
+        if (chance(.2)) { chip->wait(pick(1,9*CLK)); host.other(); }     // the result must stay
         chip->wait(pick(0,chance(.1) ? 3000 : 60)*CLK+pick(0,CLK));
         done++;
         count["runs"]++;
