@@ -1,0 +1,62 @@
+name: long-test
+on: [push, workflow_dispatch]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  rtl:
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
+    runs-on: ubuntu-26.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+      - run: sudo apt-get update && sudo apt-get install -y verilator
+      - run: python3 spi_long_run.py rtl ${{ matrix.shard }} 4 3000
+  faults:
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2]
+    runs-on: ubuntu-26.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+      - run: sudo apt-get update && sudo apt-get install -y verilator
+      - run: python3 spi_long_run.py mutants ${{ matrix.shard }} 3
+  flips:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+      - run: sudo apt-get update && sudo apt-get install -y verilator
+      - run: python3 spi_long_run.py flips 400
+  gates:
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1]
+        run: [51917154960, 52000174614]
+    runs-on: ubuntu-26.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+      - run: sudo apt-get update && sudo apt-get install -y verilator
+      - uses: actions/download-artifact@v8
+        with:
+          name: tt_submission
+          path: tt_submission
+          run-id: ${{ matrix.run }}
+          github-token: ${{ github.token }}
+      - run: |
+          echo "PDK=$(jq -r .PDK tt_submission/pdk.json)" >> $GITHUB_ENV
+          echo "PDK_VERSION=$(jq -r .PDK_VERSION tt_submission/pdk.json)" >> $GITHUB_ENV
+          echo "PDK_ROOT=/home/runner/pdk" >> $GITHUB_ENV
+      - uses: TinyTapeout/ciel-action@v1
+        with:
+          pdk_name: ${{ env.PDK }}
+          pdk_version: ${{ env.PDK_VERSION }}
+          pdk_root: ${{ env.PDK_ROOT }}
+      - run: python3 spi_long_run.py gates ${{ matrix.shard }} 2 3000
