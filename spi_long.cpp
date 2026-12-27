@@ -212,9 +212,9 @@ int main(int argc, char** argv) {
             host.junk(int(pick(1,chance(.5) ? 60 : 528)));
             count["transfers during a run"]++;
         }
-        if (chance(.15) && chip->busy < RUN-6000) {     // a transfer while the last layer gives its output bits
-            chip->wait((RUN-chip->busy-pick(2200,5400))*CLK);
-            host.junk(int(pick(1,60)));
+        if (chance(.15) && chip->busy < RUN-1400) {     // a transfer in the last layer (1244 clocks), which gives the output bits
+            chip->wait((RUN-chip->busy-pick(320,1300))*CLK);
+            host.junk(int(pick(1,8)));
             count["transfers during the last layer"]++;
         }
         if (chance(.02) && chip->busy < RUN-200) {      // a transfer over the end destroys the result, but not the next run
