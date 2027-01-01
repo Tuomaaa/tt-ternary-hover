@@ -1,0 +1,42 @@
+name: long-test
+on: [push, workflow_dispatch]
+permissions:
+  contents: read
+  actions: read
+env:
+  RUN_CLOCKS: 73120
+jobs:
+  gates:
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1]
+        run: [53207309562, 53207315784]
+    runs-on: ubuntu-26.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+      - run: sudo apt-get update && sudo apt-get install -y verilator
+      - uses: actions/download-artifact@v8
+        with:
+          name: tt_submission
+          run-id: ${{ matrix.run }}
+          github-token: ${{ github.token }}
+      - run: |
+          test -f tt_submission/pdk.json
+          echo "PDK=$(jq -r .PDK tt_submission/pdk.json)" >> $GITHUB_ENV
+          echo "PDK_VERSION=$(jq -r .PDK_VERSION tt_submission/pdk.json)" >> $GITHUB_ENV
+          echo "PDK_ROOT=/home/runner/pdk" >> $GITHUB_ENV
+      - name: Install the cell library
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          PIP_BREAK_SYSTEM_PACKAGES: 1
+        run: |
+          pip3 install ciel==3.2.0
+          for i in 1 2 3 4 5; do
+            ciel enable --pdk "$PDK" "$PDK_VERSION" > ciel.log 2>&1 && exit 0
+            echo "::warning::$PDK $PDK_VERSION: $(tail -c 400 ciel.log | tr '\n' ' ')"
+            sleep 20
+          done
+          exit 1
+      - run: python3 spi_long_run.py gates ${{ matrix.shard }} 2 3000
